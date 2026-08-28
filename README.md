@@ -56,7 +56,9 @@ flowchart LR
 
 ## 4. Parte A — Matriz de Trazabilidad de Requerimientos (*Requirements Traceability*)
 
-La siguiente matriz justifica la inclusión de cada dimensión, atributo y métrica en el Data Warehouse en función directa de las preguntas del negocio:
+> **Pregunta Guía (*Guiding Question*):** *¿Qué información debe contener el Data Warehouse para poder responder a cada requerimiento?*
+
+La siguiente matriz responde explícitamente a esta pregunta, justificando la inclusión de cada dimensión, atributo y métrica en el Data Warehouse en función directa de las necesidades del negocio:
 
 | Requerimiento (ID) | Pregunta Analítica | Datos Requeridos (Dimensiones y Métricas) | KPI / Consulta Esperada |
 | :--- | :--- | :--- | :--- |
@@ -67,3 +69,114 @@ La siguiente matriz justifica la inclusión de cada dimensión, atributo y métr
 | **R5:** Utilidad bruta y margen de ganancia | ¿Cuál es la utilidad bruta monetaria y el porcentaje de margen bruto obtenido por categoría, tienda y mes? | **Dimensiones:** Producto (`category`), Tienda (`store_name`), Fecha (`year`, `month`)<br>**Métricas:** `net_sales`, `cost_amount`, `gross_profit` | **KPIs:**<br>1. Utilidad Bruta = `SUM(gross_profit)`<br>2. Margen Bruto (%) = `(SUM(gross_profit) / SUM(net_sales)) * 100` *(calculado en query)*. |
 
 ---
+
+## 5. Parte B — Diseño del Modelo Dimensional (Metodología Kimball)
+
+Aplicando la metodología de los 4 pasos de Ralph Kimball, el diseño del Data Warehouse se define de la siguiente manera:
+
+### Paso 1: Seleccionar el Proceso de Negocio
+El proceso de negocio central a modelar son las **Ventas Minoristas (*Retail Sales Transactions*)**, abarcando las líneas de factura generadas tanto en tiendas físicas como en el canal online.
+
+### Paso 2: Declarar el Grano de la Tabla de Hechos
+El nivel de detalle (grano) más atómico que se almacena es:
+> **"Una fila representa una línea de producto individual vendida dentro de una transacción de venta, en una fecha, tienda, canal y bajo una condición de promoción específica."**
+
+### Paso 3: Identificar las Dimensiones y sus Atributos
+Las dimensiones otorgan el contexto empresarial (el *quién, dónde, cuándo y cómo*) a los hechos numéricos. Se utiliza la estrategia de **Claves Subrogadas** (claves numéricas autoincrementales sin significado de negocio) como Clave Primaria (PK), manteniendo el ID original como Clave Natural (NK).
+
+* **Dim_Date (Fecha):** `date_key` (PK), `full_date` (YYYY-MM-DD), `year`, `month`, `month_name`, `day`, `day_name`, `quarter`. *(Dimensión generada dinámicamente a partir del campo `sale_date`)*
+* **Dim_Product (Producto):** `product_key` (PK), `product_id` (NK), `product_name`, `category`, `brand`, `list_price`, `unit_cost`.
+* **Dim_Store (Tienda):** `store_key` (PK), `store_id` (NK), `store_name`, `city`, `region`.
+* **Dim_Channel (Canal):** `channel_key` (PK), `channel_id` (NK), `channel_name`.
+* **Dim_Promotion (Promoción):** `promotion_key` (PK), `promotion_id` (NK), `promotion_name`, `discount_pct`.
+
+### Paso 4: Identificar Hechos y Métricas
+Las métricas para responder a los requerimientos de negocio se calculan en el ETL y se almacenan en la tabla central **Fact_Sales**.
+
+**Métricas Aditivas (calculadas y almacenadas físicamente):**
+* `quantity`: Unidades vendidas (Valor directo del CSV).
+* `gross_sales`: `quantity` × `list_price` *(Ventas brutas sin descuentos)*.
+* `net_sales`: `quantity` × `unit_price_sale` *(Ventas netas reales cobradas)*.
+* `discount_amount`: `gross_sales` - `net_sales` *(Monto total de descuento otorgado)*.
+* `cost_amount`: `quantity` × `unit_cost` *(Costo total de los bienes vendidos)*.
+* `gross_profit`: `net_sales` - `cost_amount` *(Utilidad bruta generada)*.
+
+**Métricas No Aditivas (calculadas en tiempo de consulta):**
+* `gross_margin_pct` (%): `(SUM(gross_profit) / SUM(net_sales)) * 100`.
+*(Regla de Diseño: Los porcentajes derivados como el margen bruto no se almacenan en la tabla de hechos porque no son aditivos matemáticamente al agrupar múltiples filas. Deben calcularse obligatoriamente en el query analítico final).*
+
+---
+
+## 6. Parte C — Diagrama del Esquema en Estrella (*Star Schema Diagram*)
+
+El siguiente diagrama entidad-relación ilustra la estructura física del Data Warehouse, mostrando las claves primarias (PK), las claves foráneas (FK), y cómo la tabla de hechos se relaciona con sus dimensiones:
+
+```mermaid
+erDiagram
+    Fact_Sales {
+        INTEGER sales_key PK
+        TEXT sale_line_id
+        TEXT transaction_id
+        INTEGER date_key FK
+        INTEGER product_key FK
+        INTEGER store_key FK
+        INTEGER channel_key FK
+        INTEGER promotion_key FK
+        INTEGER quantity
+        REAL unit_price_sale
+        REAL gross_sales
+        REAL net_sales
+        REAL discount_amount
+        REAL cost_amount
+        REAL gross_profit
+    }
+    
+    Dim_Date {
+        INTEGER date_key PK
+        TEXT full_date
+        INTEGER year
+        INTEGER month
+        TEXT month_name
+        INTEGER day
+        TEXT day_name
+        INTEGER quarter
+    }
+    
+    Dim_Product {
+        INTEGER product_key PK
+        TEXT product_id
+        TEXT product_name
+        TEXT category
+        TEXT brand
+        REAL list_price
+        REAL unit_cost
+    }
+    
+    Dim_Store {
+        INTEGER store_key PK
+        TEXT store_id
+        TEXT store_name
+        TEXT city
+        TEXT region
+    }
+    
+    Dim_Channel {
+        INTEGER channel_key PK
+        TEXT channel_id
+        TEXT channel_name
+    }
+    
+    Dim_Promotion {
+        INTEGER promotion_key PK
+        TEXT promotion_id
+        TEXT promotion_name
+        REAL discount_pct
+    }
+
+    %% Relaciones: La tabla de hechos (Fact_Sales) se conecta a las dimensiones
+    Fact_Sales }o--|| Dim_Date : "date_key"
+    Fact_Sales }o--|| Dim_Product : "product_key"
+    Fact_Sales }o--|| Dim_Store : "store_key"
+    Fact_Sales }o--|| Dim_Channel : "channel_key"
+    Fact_Sales }o--|| Dim_Promotion : "promotion_key"
+```
