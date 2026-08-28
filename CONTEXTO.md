@@ -1,55 +1,64 @@
 # Contexto y Estado del Proyecto (Laboratorio 2 ETL)
 
-Este documento es una guía rápida que preparé para que el equipo pueda entender fácilmente de qué trata el proyecto, qué he estado construyendo, por qué tomé ciertas decisiones de diseño y qué nos falta por hacer. Lo escribí de forma clara y directa, como si se los estuviera platicando en una reunión.
+Este documento es una guía paso a paso que preparé para que el equipo pueda seguir nuestro progreso a la par del **documento PDF del laboratorio**. Aquí van a encontrar exactamente qué pedía el PDF en cada sección, cómo lo resolví en la práctica y por qué tomé esas decisiones.
+
+Todo está explicado de forma directa y natural para que nos sirva de brújula.
 
 ---
 
-## 1. ¿De qué trata este proyecto?
+## 1. El Escenario del Negocio (Business Requirements)
 
-Básicamente, somos el equipo de datos de una tienda de tecnología que tiene 2 locales físicos y 1 tienda online. Los gerentes me plantearon **5 preguntas clave** que necesitan responder urgentemente (por ejemplo, *¿qué tienda vende más?*, *¿qué impacto tienen las promociones?* o *¿cuáles son los canales más rentables?*).
+**Lo que pedía el PDF:** 
+El laboratorio nos plantea el caso de una empresa de retail de tecnología con 2 tiendas físicas y 1 online. Los gerentes (CEO, CFO, CMO, etc.) necesitan responder **5 preguntas clave** (R1 a R5) sobre cuál tienda vende más, qué productos generan más ingresos, canales rentables, impacto de promociones y rentabilidad por región. Los datos origen están en un archivo `sales_transactions.csv` y un `reference_data.json`.
 
-Ahorita los datos originales que nos dieron están crudos y desordenados en dos archivos diferentes: un archivo CSV gigante con todos los tickets de venta, y un archivo JSON con los catálogos de los productos, tiendas y promociones. Mi objetivo en este laboratorio es **construir una base de datos analítica (lo que llamamos un Data Warehouse)** que esté perfectamente organizada, para que cuando la gerencia haga esas 5 preguntas, el sistema no tenga que sufrir leyendo archivos sueltos, sino que les responda al instante mediante consultas súper rápidas.
+**¿Cómo lo resolví?:** 
+Decidí que construiríamos un **Data Warehouse (Modelo Dimensional)** específicamente diseñado para responder a esas 5 preguntas sin tener que cruzar archivos manualmente nunca más.
 
 ---
 
-## 2. ¿Qué he hecho hasta ahora?
+## 2. Lo que he hecho hasta ahora (Partes A hasta E)
 
-Todo lo que trabajé hasta el momento ya está documentado en el `README.md` y en el código del repositorio. Ya cubrí toda la **etapa de planeación y diseño** (Partes A, B y C) y también completé el **desarrollo práctico** de crear y llenar la base de datos (Partes D y E). 
+Ya cubrí toda la etapa de diseño teórico (A, B, C) y la construcción práctica de la base de datos (D, E). Aquí está el desglose punto por punto según el PDF:
 
-Aquí les explico a fondo qué nos pedía el laboratorio en cada punto, cómo lo resolví y por qué lo hice así:
+### ✔️ Parte A: Matriz de Trazabilidad (Traceability Matrix)
+* **Lo que pedía el PDF:** *"Identify the grain of the business process. Identify the dimensions needed to answer the business questions. Guiding question: What information must the Data Warehouse contain in order to answer each requirement?"*
+* **¿Cómo lo resolví?:** Creé una tabla de trazabilidad en el `README.md`. Agarré cada una de las 5 preguntas del negocio (R1 a R5) y mapeé de dónde íbamos a sacar exactamente la información (si del CSV o del JSON) para poder responderlas.
+* **¿Por qué lo hice así?:** Porque no podemos meter datos a ciegas a una base de datos. Si guardamos "datos basura" o columnas que nadie pidió, el sistema se vuelve lento. Esta matriz garantiza que solo guardaremos lo que sirve para responder a los jefes.
 
-### ✔️ Parte A: Trazabilidad de Requerimientos
-* **¿Qué pedía el laboratorio?:** Nos pedían identificar exactamente qué datos necesitábamos para responder las 5 preguntas del negocio.
-* **¿Cómo lo resolví?:** Agarré cada una de las 5 preguntas de los gerentes y armé una tabla donde mapeé de dónde íbamos a sacar la información (si del CSV o del JSON). 
-* **¿Por qué lo hice así?:** Porque en el mundo real no puedes simplemente meter todos los datos que te encuentras a una base de datos. Si guardas "datos basura" o columnas que nadie pidió, la base de datos se vuelve lenta y cara. Con este paso me aseguré de que solo vamos a guardar lo estrictamente necesario para responderle a los jefes.
+### ✔️ Parte B: Diseño Dimensional (Dimensional Design)
+* **Lo que pedía el PDF:** *"Apply Kimball’s 4-step dimensional design process: 1. Select the business process, 2. Declare the grain, 3. Identify the dimensions, 4. Identify the facts."*
+* **¿Cómo lo resolví?:** Documenté los 4 pasos de Kimball en el `README.md`. 
+  1. *Proceso:* Ventas minoristas. 
+  2. *Grano:* Cada línea individual de producto dentro de una factura. 
+  3. *Dimensiones (Contexto):* Fecha, Producto, Tienda, Canal y Promoción. 
+  4. *Hechos (Métricas):* Cantidades, precios, ventas brutas/netas, costos y ganancias.
+* **¿Por qué lo hice así?:** Porque el Modelo en Estrella de Kimball es el estándar mundial. Separar el "contexto" de los "números puros" hace que las consultas de los analistas corran rapidísimo.
 
-### ✔️ Parte B: Diseño del Modelo Dimensional (Método Kimball)
-* **¿Qué pedía el laboratorio?:** Diseñar la estructura teórica de la base de datos usando el método de Ralph Kimball (sus famosos 4 pasos), definiendo qué tablas tendríamos.
-* **¿Cómo lo resolví?:** Decidí que el nivel de detalle más pequeño (lo que llamamos el "grano") iba a ser **cada línea de producto individual en una factura de venta**. Luego definí que usaríamos 5 tablas pequeñas para dar el "contexto" de la venta (las dimensiones: Fecha, Producto, Tienda, Canal y Promoción) y 1 tabla gigante central para guardar los "números" (la tabla de hechos: donde guardamos el dinero ganado, los descuentos, cantidades, etc.).
-* **¿Por qué lo hice así?:** Porque este método (Modelo en Estrella) es el estándar de la industria para analizar ventas. Al separar el "contexto" de los "números", las búsquedas de los gerentes se vuelven increíblemente más rápidas y es mucho más fácil de entender para cualquier analista de negocios.
+### ✔️ Parte C: Diagrama del Esquema en Estrella (Star Schema Diagram)
+* **Lo que pedía el PDF:** *"Create a Star Schema diagram. Include Fact and Dimension tables, Columns with data types, Primary keys and Foreign keys, Relationships between tables."*
+* **¿Cómo lo resolví?:** Dibujé el diagrama directamente en el `README.md` usando código Mermaid. Ahí se ve claramente la tabla central de ventas (`Fact_Sales`) conectada a las 5 dimensiones satélite.
+* **¿Por qué lo hice así?:** Para que el equipo tenga un mapa visual exacto de las tablas y los identificadores numéricos (PK y FK) antes de tirar una sola línea de código SQL. 
 
-### ✔️ Parte C: Diagrama de la Base de Datos (Star Schema)
-* **¿Qué pedía el laboratorio?:** Hacer un dibujo o diagrama visual que mostrara cómo se conectan todas las tablas que inventamos en el paso anterior.
-* **¿Cómo lo resolví?:** Dibujé el plano arquitectónico de la base de datos directamente en el README usando un código de diagramación llamado Mermaid.
-* **¿Por qué lo hice así?:** Para que cualquier persona del equipo pueda ver gráficamente cómo la tabla central de ventas (`Fact_Sales`) se conecta como si fuera una estrella con las otras 5 tablas satélite, usando simples identificadores numéricos (claves primarias y foráneas). Básicamente, armé el mapa de conexiones de la base de datos para no perdernos cuando nos tocara programar.
+### ✔️ Parte D: Implementación del Data Warehouse (DW Implementation)
+* **Lo que pedía el PDF:** *"Implement the dimensional model in SQLite. Create the dimension tables and fact table. Use surrogate integer keys. Define PK/FK relationships. Use meaningful data types. Preserve the grain. Do not create additional dimensions."*
+* **¿Cómo lo resolví?:** Escribí y ejecuté un script en Python (`src/create_schema.py`). Este script creó físicamente la base de datos `database/retail_dw.db` con todas sus tablas vacías.
+* **¿Por qué lo hice así?:** Porque necesitábamos crear los "cimientos" primero. Apliqué todas las reglas del PDF: le puse claves enteras (INTEGER PRIMARY KEY AUTOINCREMENT) a las dimensiones, conecté todo con claves foráneas para mayor seguridad de los datos, y respeté estrictamente no crear dimensiones inventadas que el negocio no pidió.
 
-### ✔️ Parte D: Implementación del Data Warehouse
-* **¿Qué pedía el laboratorio?:** Traducir todo ese diseño teórico y esos dibujos de los pasos anteriores a una base de datos real en código SQL (usando SQLite).
-* **¿Cómo lo resolví?:** Escribí un script en Python (`src/create_schema.py`) y lo ejecuté. Este script creó físicamente la base de datos (`database/retail_dw.db`).
-* **¿Por qué lo hice así?:** Porque necesitábamos construir los "cimientos" de la casa antes de meter los muebles. Le puse reglas de seguridad estrictas al código (como las famosas "claves foráneas") para que, si por error alguien intenta meter al sistema la venta de un producto que no existe en el catálogo, la base de datos lance un error y nos proteja de tener datos sucios.
-
-### ✔️ Parte E: El Pipeline de Carga (ETL)
-* **¿Qué pedía el laboratorio?:** Tomar por fin los datos crudos del CSV y JSON, procesarlos, limpiarlos, generar IDs nuevos y meter todo a la base de datos que acabábamos de crear. Además, nos ponían una trampa: nos pedían calcular los costos y ganancias, pero nos prohibían expresamente guardar cálculos de porcentajes en la tabla.
-* **¿Cómo lo resolví?:** Armé dos scripts en Python (`src/load_dimensions.py` y `src/load_fact.py`). Estos scripts leyeron los archivos originales, pero en lugar de solo copiar y pegar, *transformaron* la información. Por ejemplo, la fecha "2026-01-01" la desarmaron en año, mes y día para poder filtrar mejor después. Luego, calcularon toda la matemática pesada de las facturas (como multiplicar cantidades por precios para sacar las ventas brutas, los costos y la ganancia real). Finalmente, guardaron todos esos números masticados en nuestra base de datos.
-* **¿Por qué lo hice así?:** Porque los sistemas analíticos necesitan que la matemática ya venga hecha. Al calcular la utilidad *antes* de guardarla, nos ahorramos tener que hacer ese cálculo cada vez que un gerente pregunte algo (haciendo que el sistema sea más rápido). Y sobre la regla de los porcentajes: la respeté estrictamente. **No** guardé el margen bruto (%) en la base de datos porque en Data Warehousing "los promedios de porcentajes mienten"; decidí que esos porcentajes se calcularán al vuelo en el siguiente paso cuando hagamos las consultas.
-* **En resumen:** Ahora nuestro Modelo Dimensional es 100% real, funcional y está completamente lleno con los 1,000 tickets reales del CSV, esperando a ser interrogado.
+### ✔️ Parte E: Pipeline de Carga Mínima (Minimal Load Pipeline - ETL)
+* **Lo que pedía el PDF:** *"Read the CSV and JSON. Create the Date dimension. Load dimensions first and generate surrogate keys. Map source identifiers to surrogate keys. Calculate only required measures. Load FactSales after. Important: Do not store derived percentages such as gross margin."*
+* **¿Cómo lo resolví?:** Armé dos scripts (`src/load_dimensions.py` y `src/load_fact.py`) que ya se encargaron de leer los archivos crudos, transformarlos y cargar la base de datos `retail_dw.db`.
+* **¿Por qué lo hice así y cómo cumplí el PDF?:** 
+  - La dimensión de Fecha la construí desarmando la columna `sale_date` del CSV en año, mes, etc., tal cual pedía el PDF.
+  - Cargué primero las dimensiones para que SQLite generara los IDs numéricos (Surrogate Keys).
+  - En la tabla de hechos, crucé (mapeé) los IDs feos (como 'P001') por los nuevos IDs numéricos.
+  - Calculé la matemática pesada (como las ganancias), pero **obedecí estrictamente la regla de no guardar el margen bruto (%)**, ya que en bases de datos los promedios de promedios mienten; eso lo calcularemos en el siguiente paso.
 
 ---
 
 ## 3. ¿Qué le falta al equipo por hacer? (El Trabajo Práctico)
 
-Como ya terminé todo el diseño y dejé la base de datos creada, limpia y llena de datos, al resto del equipo le toca la mejor parte: sacarle el jugo a la información. Solo nos faltan estos 3 pasos:
+Como ya terminé el diseño (A, B, C) y dejé la base de datos creada, limpia y con 1,000 registros cargados (D, E), al resto del equipo le toca la parte analítica basándose en el PDF:
 
-1. **Parte F (Validación):** Tienen que escribir 5 consultas de código SQL en un archivo nuevo (`src/queries.py`) para extraerle a nuestra base de datos las respuestas exactas que nos pidieron los gerentes al inicio (ej. averiguar qué tienda vendió más).
-2. **Parte G (Gráficos):** Usando los resultados de esas consultas, tienen que usar código (como Matplotlib o Seaborn) para armar 2 gráficos visualmente atractivos y guardarlos en una carpeta que deben llamar `docs/`.
-3. **Reflexiones:** Al final, tienen que escribir en el `README.md` las respuestas a las 3 preguntas teóricas finales que pide el profesor sobre qué aprendimos y si nuestro diseño realmente funcionó.
+1. **Parte F — Validate the Model Against the Requirements:** Tienen que escribir 5 consultas de código SQL en un archivo `src/queries.py` para responder matemáticamente a las 5 preguntas (R1 a R5) de los gerentes.
+2. **Parte G — Simple Analytical Outputs:** Con los resultados de esas consultas, tienen que usar código (como Matplotlib o Seaborn) para armar 2 gráficos, guardarlos como imágenes en una carpeta `docs/` e insertarlos en el `README.md`.
+3. **Punto 11 — Final Reflection:** Tienen que responder al final del `README.md` las 3 preguntas teóricas finales que hace el PDF sobre el impacto del diseño dimensional y las tablas innecesarias.
