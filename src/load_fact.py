@@ -1,14 +1,15 @@
 """
 Script: load_fact.py
-Descripción: Procesa las ventas del archivo CSV, mapea las claves naturales
-hacia las claves subrogadas de las dimensiones, calcula las métricas
-y carga los datos en la tabla Fact_Sales.
+Descripción: Este script es el corazón del ETL. Lee las facturas reales (CSV), 
+busca a qué Clave Subrogada (ID interno) corresponde cada dato, calcula la parte matemática
+(utilidad, ventas brutas, etc.) y finalmente guarda todo en la gran tabla central (Fact_Sales).
 """
 import sqlite3
 import csv
 import os
 
 def get_paths():
+    # Encuentra la carpeta principal del proyecto
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     db_path = os.path.join(base_dir, 'database', 'retail_dw.db')
     csv_path = os.path.join(base_dir, 'data', 'sales_transactions.csv')
@@ -19,8 +20,12 @@ def load_fact():
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
-    # 1. Cargar mapas de claves naturales (NK) a claves subrogadas (SK)
-    # y datos de costos/precios de lista para calcular métricas
+    # ==========================================
+    # 1. Crear diccionarios (Mapeo de Claves)
+    # ==========================================
+    # Necesitamos cambiar los IDs feos del sistema original (ej. 'P001') por los
+    # números enteros bonitos (Claves Subrogadas) que acabamos de generar en la base de datos (ej. 1).
+    # Para eso, traemos esos IDs desde la base de datos y los guardamos en memoria (diccionarios de Python).
     
     cursor.execute("SELECT full_date, date_key FROM Dim_Date")
     date_map = {row[0]: row[1] for row in cursor.fetchall()}
@@ -34,16 +39,20 @@ def load_fact():
     cursor.execute("SELECT promotion_id, promotion_key FROM Dim_Promotion")
     promotion_map = {row[0]: row[1] for row in cursor.fetchall()}
 
+    # En el caso del producto, además del ID interno (product_key), nos traemos el precio 
+    # y el costo porque los necesitamos para hacer la matemática más adelante.
     cursor.execute("SELECT product_id, product_key, list_price, unit_cost FROM Dim_Product")
     product_map = {row[0]: (row[1], row[2], row[3]) for row in cursor.fetchall()}
 
-    # 2. Leer archivo transaccional, calcular y preparar registros para Fact_Sales
+    # ==========================================
+    # 2. Leer las facturas y hacer los cálculos
+    # ==========================================
     fact_records = []
     
     with open(csv_path, 'r', encoding='utf-8') as f:
         reader = csv.DictReader(f)
         for row in reader:
-            # Obtener NKs del CSV
+            # a) Obtenemos las claves naturales (los IDs crudos del CSV)
             sale_line_id = row['sale_line_id']
             transaction_id = row['transaction_id']
             sale_date = row['sale_date']
@@ -55,28 +64,35 @@ def load_fact():
             quantity = int(row['quantity'])
             unit_price_sale = float(row['unit_price_sale'])
             
-            # Buscar SKs en los diccionarios (Mapeo)
+            # b) Buscamos en nuestros diccionarios a qué número (Clave Subrogada) corresponden
             date_key = date_map[sale_date]
             store_key = store_map[store_id]
             channel_key = channel_map[channel_id]
             promotion_key = promotion_map[promotion_id]
             product_key, list_price, unit_cost = product_map[product_id]
             
-            # Cálculos de Métricas Aditivas (Matemáticas del negocio)
-            gross_sales = quantity * list_price
-            net_sales = quantity * unit_price_sale
-            discount_amount = gross_sales - net_sales
-            cost_amount = quantity * unit_cost
-            gross_profit = net_sales - cost_amount
+            # c) Matemáticas del negocio (Cálculo de las métricas aditivas)
+            # Todo el dinero generado y los costos se calculan aquí multiplicando por la cantidad vendida.
+            gross_sales = quantity * list_price            # Ventas brutas (Precio normal * cantidad)
+            net_sales = quantity * unit_price_sale         # Ventas netas (Precio real pagado * cantidad)
+            discount_amount = gross_sales - net_sales      # Dinero total descontado
+            cost_amount = quantity * unit_cost             # Cuánto nos costó a nosotros como tienda
+            gross_profit = net_sales - cost_amount         # Utilidad o ganancia real que nos queda
             
+            # Guardamos toda la fila lista (Puros números) en nuestra lista de registros
             fact_records.append((
                 sale_line_id, transaction_id, date_key, product_key, store_key,
                 channel_key, promotion_key, quantity, unit_price_sale,
                 gross_sales, net_sales, discount_amount, cost_amount, gross_profit
             ))
 
-    # 3. Cargar Fact_Sales
-    cursor.execute("DELETE FROM Fact_Sales;") # Limpiar la tabla por si se ejecuta doble
+    # ==========================================
+    # 3. Guardar en la base de datos
+    # ==========================================
+    # Por si alguien corre el script dos veces seguidas, primero vaciamos la tabla
+    cursor.execute("DELETE FROM Fact_Sales;") 
+    
+    # Insertamos los 1,000 registros procesados de golpe
     cursor.executemany("""
         INSERT INTO Fact_Sales (
             sale_line_id, transaction_id, date_key, product_key, store_key,
