@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimensional Data Warehouse | Executive Presentation</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- AOS CSS -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #141414;
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        h1, h2, h3, h4, .big-number {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+        }
+
+        /* Ambient Glow Background */
+        .ambient-glow {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        /* Full Width Sections */
+        section {
+            width: 100vw;
+            padding: 100px 5vw;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .hero h1 {
+            font-size: clamp(4rem, 8vw, 8rem);
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            margin-bottom: 30px;
+        }
+        .hero p {
+            font-size: clamp(1.2rem, 2vw, 1.5rem);
+            color: var(--text-muted);
+            max-width: 800px;
+            margin-bottom: 50px;
+        }
+
+        /* Grid Layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5vw;
+            align-items: center;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 40px;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255,255,255,0.2);
+        }
+        .card h3 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+        }
+        .card p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Big Numbers & KPIs */
+        .big-number {
+            font-size: clamp(3rem, 5vw, 5rem);
+            font-weight: 900;
+            line-height: 1;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        /* Section Titles */
+        .section-title {
+            font-size: clamp(2.5rem, 4vw, 4rem);
+            margin-bottom: 20px;
+        }
+        .section-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-bottom: 60px;
+            max-width: 700px;
+        }
+
+        /* Images & Charts */
+        .chart-container {
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+        .chart-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* Mermaid Diagram Container */
+        .mermaid-wrapper {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 40px;
+            overflow-x: auto;
+            text-align: center;
+        }
+
+        /* Timeline ETL */
+        .etl-timeline {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            width: 100%;
+        }
+        .etl-step {
+            padding: 30px;
+            border-top: 4px solid var(--accent-blue);
+            background: linear-gradient(180deg, rgba(59,130,246,0.1) 0%, transparent 100%);
+            border-radius: 0 0 15px 15px;
+        }
+
+        @media (max-width: 900px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow"></div>
+
+    <!-- 1. HERO HEADER -->
+    <section class="hero" id="home">
+        <h1 data-aos="fade-up" data-aos-duration="1000">Retail Data <br><span class="gradient-text">Warehouse</span></h1>
+        <p data-aos="fade-up" data-aos-delay="200" data-aos-duration="1000">Construcción de una arquitectura analítica dimensional para la toma de decisiones basada en datos.</p>
+        <div data-aos="fade-in" data-aos-delay="600" style="margin-top: 50px; opacity: 0.5;">
+            <span>Scroll para explorar</span>
+            <br>
+            <span style="font-size: 2rem;">↓</span>
+        </div>
+    </section>
+
+    <!-- 2. STRATEGIC CONTEXT (Requirements) -->
+    <section id="context">
+        <div data-aos="fade-right">
+            <h2 class="section-title">Contexto Estratégico</h2>
+            <p class="section-subtitle">El diseño del Data Warehouse fue impulsado estrictamente por cinco requerimientos analíticos críticos de la dirección. Cada dato almacenado responde a una de estas preguntas.</p>
+        </div>
+        
+        <div class="grid-3">
+            <div class="card" data-aos="fade-up" data-aos-delay="100">
+                <div class="big-number gradient-text">R1</div>
+                <h3>Tendencias</h3>
+                <p>Monitoreo de la evolución mensual de ventas netas e identificación de periodos de crecimiento o declive.</p>
+            </div>
+            <div class="card" data-aos="fade-up" data-aos-delay="200">
+                <div class="big-number gradient-text">R2</div>
+                <h3>Canales</h3>
+                <p>Comparativa de desempeño a lo largo del tiempo entre las tiendas físicas y el canal e-commerce.</p>
+            </div>
+            <div class="card" data-aos="fade-up" data-aos-delay="300">
+                <div class="big-number gradient-text">R3</div>
+                <h3>Productos Top</h3>
+                <p>Ranking de categorías y marcas con mejor desempeño en volumen e ingresos.</p>
+            </div>
+            <div class="card" data-aos="fade-up" data-aos-delay="400">
+                <div class="big-number gradient-text">R4</div>
+                <h3>Promociones</h3>
+                <p>Evaluación del impacto real de los descuentos en las ventas y las unidades desplazadas.</p>
+            </div>
+            <div class="card" data-aos="fade-up" data-aos-delay="500">
+                <div class="big-number gradient-text">R5</div>
+                <h3>Rentabilidad</h3>
+                <p>Análisis de utilidad bruta monetaria y porcentaje de margen por producto y tienda.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. DIMENSIONAL ARCHITECTURE (Star Schema) -->
+    <section id="architecture">
+        <div data-aos="fade-right">
+            <h2 class="section-title">Arquitectura Dimensional</h2>
+            <p class="section-subtitle">Implementación del <strong>Modelo de Estrella (Kimball)</strong>. El "grano" de los datos se definió como cada <em>línea de producto individual dentro de una transacción</em>, garantizando máxima flexibilidad analítica.</p>
+        </div>
+
+        <div class="mermaid-wrapper" data-aos="zoom-in" data-aos-delay="200">
+            <!-- Mermaid JS renderizará este código como un diagrama profesional -->
+            <pre class="mermaid">
+                erDiagram
+                    Fact_Sales {
+                        INTEGER sales_key PK
+                        TEXT sale_line_id
+                        TEXT transaction_id
+                        INTEGER date_key FK
+                        INTEGER product_key FK
+                        INTEGER store_key FK
+                        INTEGER channel_key FK
+                        INTEGER promotion_key FK
+                        INTEGER quantity
+                        REAL unit_price_sale
+                        REAL gross_sales
+                        REAL net_sales
+                        REAL discount_amount
+                        REAL cost_amount
+                        REAL gross_profit
+                    }
+                    
+                    Dim_Date {
+                        INTEGER date_key PK
+                        TEXT full_date
+                        INTEGER year
+                        INTEGER month
+                        TEXT month_name
+                        INTEGER day
+                        TEXT day_name
+                        INTEGER quarter
+                    }
+                    
+                    Dim_Product {
+                        INTEGER product_key PK
+                        TEXT product_id
+                        TEXT category
+                        TEXT brand
+                        REAL list_price
+                        REAL unit_cost
+                    }
+                    
+                    Dim_Store {
+                        INTEGER store_key PK
+                        TEXT store_id
+                        TEXT store_name
+                        TEXT city
+                    }
+                    
+                    Dim_Channel {
+                        INTEGER channel_key PK
+                        TEXT channel_name
+                    }
+                    
+                    Dim_Promotion {
+                        INTEGER promotion_key PK
+                        TEXT promotion_name
+                        REAL discount_pct
+                    }
+
+                    Fact_Sales }o--|| Dim_Date : "date_key"
+                    Fact_Sales }o--|| Dim_Product : "product_key"
+                    Fact_Sales }o--|| Dim_Store : "store_key"
+                    Fact_Sales }o--|| Dim_Channel : "channel_key"
+                    Fact_Sales }o--|| Dim_Promotion : "promotion_key"
+            </pre>
+        </div>
+    </section>
+
+    <!-- 4. DATA ENGINEERING (ETL) -->
+    <section id="etl">
+        <div data-aos="fade-right">
+            <h2 class="section-title">Ingeniería de Datos (Pipeline ETL)</h2>
+            <p class="section-subtitle">El sistema transforma datos operacionales crudos (CSV/JSON) en información analítica robusta, empleando validaciones estrictas y claves subrogadas (SKs) antes de insertar en SQLite.</p>
+        </div>
+
+        <div class="etl-timeline">
+            <div class="etl-step" data-aos="fade-up" data-aos-delay="100">
+                <h3 style="color:var(--text-main);">1. Extract</h3>
+                <p>Lectura de las fuentes heterogéneas originales sin alterarlas.</p>
+            </div>
+            <div class="etl-step" data-aos="fade-up" data-aos-delay="200">
+                <h3 style="color:var(--text-main);">2. Profile & Clean</h3>
+                <p>Detección automática y limpieza de valores nulos, duplicados y reglas rotas.</p>
+            </div>
+            <div class="etl-step" data-aos="fade-up" data-aos-delay="300">
+                <h3 style="color:var(--text-main);">3. Transform</h3>
+                <p>Generación de Dim_Date, cálculo de métricas aditivas y asignación de Surrogate Keys.</p>
+            </div>
+            <div class="etl-step" data-aos="fade-up" data-aos-delay="400">
+                <h3 style="color:var(--accent-blue);">4. Validate (Safety Lock)</h3>
+                <p>Verificación de integridad referencial. Si falla, el pipeline aborta para proteger la BD.</p>
+            </div>
+            <div class="etl-step" data-aos="fade-up" data-aos-delay="500">
+                <h3 style="color:var(--text-main);">5. Load</h3>
+                <p>Inserción transaccional segura en SQLite: Dimensiones primero, Hechos después.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. ANALYTICAL INSIGHTS (Charts) -->
+    <section id="insights-1">
+        <div class="grid-2">
+            <div data-aos="fade-right">
+                <h2 class="section-title">Insights: Tendencias</h2>
+                <div class="big-number gradient-text" style="margin-bottom: 20px;">$269M</div>
+                <h3 style="margin-bottom: 20px;">Pico histórico de ventas (Mayo)</h3>
+                <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 20px;">
+                    El modelo dimensional permitió identificar un <strong>crecimiento sostenido (MoM) desde enero hasta mayo</strong>.
+                </p>
+                <p style="color: var(--text-muted); font-size: 1.1rem;">
+                    Sin embargo, la capacidad de agrupar por mes expuso la <strong>primera contracción del semestre en junio (-2.49%)</strong>, una señal temprana crítica para el equipo de ventas.
+                </p>
+            </div>
+            <div class="chart-container" data-aos="fade-left">
+                <img src="./viz1_monthly_net_sales_trend.png" alt="Tendencia Mensual de Ventas Netas">
+            </div>
+        </div>
+    </section>
+
+    <section id="insights-2">
+        <div class="grid-2">
+            <div class="chart-container" data-aos="fade-right" style="order: 2;">
+                <img src="./viz2_sales_by_store_channel.png" alt="Ventas por Tienda y Canal">
+            </div>
+            <div data-aos="fade-left" style="order: 1;">
+                <h2 class="section-title">Insights: Canales</h2>
+                <h3 style="margin-bottom: 20px;">El E-Commerce supera lo físico</h3>
+                <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 20px;">
+                    Al cruzar las dimensiones `Dim_Store` y `Dim_Channel`, se reveló que el canal <strong>Online Colombia ($475.5M)</strong> ha superado oficialmente la facturación total de la tienda física de Cali Centro.
+                </p>
+                <p style="color: var(--text-muted); font-size: 1.1rem;">
+                    La estrategia digital no es un canal secundario, es un motor principal compitiendo cara a cara con la sede principal de Bogotá.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. STRATEGIC REFLECTIONS -->
+    <section id="reflections" style="padding-bottom: 150px;">
+        <div>
+            <h2 class="section-title text-center" style="text-align: center;">Reflexiones Estratégicas</h2>
+        </div>
+        
+        <div class="grid-3" style="margin-top: 50px;">
+            <div class="card">
+                <h3 class="gradient-text">1. Influencia del Negocio</h3>
+                <p style="font-size: 0.9em; margin-bottom: 10px; color: #fff;"><em>¿Cómo influyeron los requerimientos de negocio en el modelo dimensional?</em></p>
+                <p>Cada dimensión y métrica existe exclusivamente porque R1-R5 la necesita. <code>Dim_Date</code> responde a R1/R5, <code>Dim_Store</code> a R2, y las métricas de utilidad a R5. No se agregó ningún atributo que no respondiera a una pregunta concreta de la gerencia.</p>
+            </div>
+            <div class="card">
+                <h3 class="gradient-text">2. El Impacto del Grano</h3>
+                <p style="font-size: 0.9em; margin-bottom: 10px; color: #fff;"><em>¿Cuál sería el impacto de elegir un grano incorrecto?</em></p>
+                <p>Si hubiéramos consolidado el grano a "transacción completa", habríamos perdido la capacidad de responder R3 y R4. Un nivel más agregado (por día) nos habría quitado toda posibilidad de análisis por tienda o producto. El grano atómico permite total flexibilidad.</p>
+            </div>
+            <div class="card">
+                <h3 class="gradient-text">3. Eficiencia Arquitectónica</h3>
+                <p style="font-size: 0.9em; margin-bottom: 10px; color: #fff;"><em>¿El modelo contiene tablas o atributos innecesarios?</em></p>
+                <p>Rotundamente <strong>no</strong>. Todas las columnas se usan en al menos una consulta SQL. La única complejidad añadida fue la etapa de validación de calidad en el ETL, lo cual es una defensa del pipeline, pero no añade basura a la base de datos.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ 
+            startOnLoad: true, 
+            theme: 'dark',
+            themeVariables: {
+                primaryColor: '#141414',
+                primaryTextColor: '#ffffff',
+                primaryBorderColor: '#3b82f6',
+                lineColor: '#8b5cf6',
+                secondaryColor: '#1a1a1a',
+                tertiaryColor: '#1a1a1a'
+            },
+            er: {
+                fontSize: 16
+            }
+        });
+    </script>
+    <script>
+        AOS.init({
+            duration: 800,
+            once: true,
+            offset: 0
+        });
+    </script>
+</body>
+</html>
