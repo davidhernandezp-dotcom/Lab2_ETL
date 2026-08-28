@@ -34,6 +34,12 @@ Te explico rápido qué resolví en cada parte:
 ### ✔️ Parte E: El Pipeline de Carga (ETL)
 * **En resumen:** Armé dos scripts en Python (`src/load_dimensions.py` y `src/load_fact.py`). Estos scripts leyeron los datos crudos del CSV y del JSON, generaron los identificadores internos, hicieron los cálculos matemáticos (como ventas brutas y utilidad) y guardaron los 1,000 tickets reales dentro de la base de datos que creé en la Parte D.
 * **¿Por qué lo hice?:** Porque una base de datos vacía no sirve de nada. Ahora mi Modelo Dimensional es 100% real y funcional, poblado con los datos listos para ser analizados.
+* **Detalle técnico para el equipo:** Cumplí exactamente con la rúbrica del laboratorio:
+  - Leí los datos desde `sales_transactions.csv` y `reference_data.json`.
+  - La dimensión de Fecha (Dim_Date) la armé automáticamente desde `sale_date` (parseando el año, mes, trimestre, etc.).
+  - Generé Claves Subrogadas (Surrogate Keys) en las dimensiones primero y luego mapeé esos IDs a la tabla de hechos.
+  - Calculé estrictamente las 6 métricas aditivas (`Quantity`, `Gross Sales`, `Net Sales`, `Discount Amount`, `Cost Amount`, `Gross Profit`).
+  - **No** guardé el porcentaje de margen bruto (`Gross Margin %`) en la base de datos, porque los porcentajes no se deben guardar en la tabla de hechos. Eso se calculará al vuelo en las consultas.
 
 ---
 
