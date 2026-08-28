@@ -6,12 +6,15 @@ esquema en estrella (dimensiones y tabla de hechos) para el Lab 2.
 import sqlite3
 import os
 
+def get_db_path():
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base_dir, 'database', 'retail_dw.db')
+
+
 def create_database():
     # Asegurar que el directorio database exista en la raíz del proyecto
-    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    db_dir = os.path.join(base_dir, 'database')
-    os.makedirs(db_dir, exist_ok=True)
-    db_path = os.path.join(db_dir, 'retail_dw.db')
+    db_path = get_db_path()
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
 
     # Conectar a la base de datos SQLite (si no existe, la crea físicamente)
     conn = sqlite3.connect(db_path)
@@ -137,7 +140,7 @@ def create_database():
     # Guardar cambios y cerrar la conexión
     conn.commit()
     conn.close()
-    print(f"✅ Base de datos y esquema dimensional creados exitosamente en: {db_path}")
+    print(f"[OK] Base de datos y esquema dimensional creados exitosamente en: {db_path}")
 
 if __name__ == "__main__":
     create_database()
